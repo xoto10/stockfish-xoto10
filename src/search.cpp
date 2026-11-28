@@ -593,7 +593,8 @@ bool Search::Worker::iterative_deepening() {
               (1.468 + mainThread->previousTimeReduction) / (2.284 * timeReduction);
 
             // Age out and update PV variability metric
-            totBestMoveChanges /= 2;
+//sync_cout << "info string rd " << rootDepth << " mult " << bmcMult << sync_endl;
+            totBestMoveChanges *= std::max(0.25, std::pow(0.01, 2.0 / rootDepth));
             for (auto&& th : threads)
             {
                 totBestMoveChanges += th->worker->bestMoveChanges;

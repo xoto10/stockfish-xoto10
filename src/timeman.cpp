@@ -28,8 +28,9 @@
 
 namespace Stockfish {
 
+auto f1 = [](int m){return Range(m / 2, m * 3 / 2);};
 int A=360, B=690;
-TUNE(A, B);
+TUNE(SetRange(f1), A, B);
 
 TimePoint TimeManagement::optimum() const { return optimumTime; }
 TimePoint TimeManagement::maximum() const { return maximumTime; }

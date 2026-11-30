@@ -169,6 +169,10 @@ bool is_shuffling(Move move, Stack* const ss, const Position& pos) {
 
 }  // namespace
 
+auto f1 = [](int m){return Range(m / 2, m * 3 / 2);};
+int A=1592, B=1500;
+TUNE(SetRange(f1), A, B);
+
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,
                        usize                          threadId,
@@ -289,7 +293,7 @@ bool Search::Worker::iterative_deepening() {
     Value       lastBestMoveScore = -VALUE_INFINITE;
 
     Value  alpha, beta, bestValue;
-    double timeReduction = 1, totBestMoveChanges = 0;
+    double timeReduction = 1, totBestMoveChanges = 0, totbestMoveChangeDepths = 0;
     int    delta, iterIdx                        = 0;
 
     // Allocate stack with extra size to allow access from (ss - 7) to (ss + 2):
@@ -616,13 +620,21 @@ bool Search::Worker::iterative_deepening() {
 
             // Age out and update PV variability metric
             totBestMoveChanges /= 2;
+            totbestMoveChangeDepths /= 2;
             for (auto&& th : threads)
             {
                 totBestMoveChanges += th->worker->bestMoveChanges;
+                totbestMoveChangeDepths += th->worker->bestMoveChangeDepths;
                 th->worker->bestMoveChanges = 0;
+                th->worker->bestMoveChangeDepths = 0;
             }
 
-            double bestMoveInstability = 1.077 + 2.229 * totBestMoveChanges / threads.size();
+//sync_cout << "info string seld " << selDepth << " tbmc " << totBestMoveChanges << " tbmc2 " << totbestMoveChangeDepths
+//          << " new " << (totBestMoveChanges + totbestMoveChangeDepths / std::max(selDepth, rootDepth))
+//          << sync_endl;
+
+            double weightedChange = totBestMoveChanges + totbestMoveChangeDepths * B / (std::max(selDepth, rootDepth) * 1500);
+            double bestMoveInstability = 1.077 + A*0.0001 * weightedChange / threads.size();
 
             double highBestMoveEffort = std::clamp(
               interpolate(i64(nodesEffort), i64(75800), i64(104510), 0.969, 0.714), 0.693, 0.838);
@@ -1569,7 +1581,11 @@ moves_loop:  // When in check, search starts here
                 // This information is used for time management. In MultiPV mode,
                 // we must take care to only do this for the first PV line.
                 if (moveCount > 1 && !pvIdx)
+                {
                     ++bestMoveChanges;
+//sync_cout << "info string rd " << rootDepth << " ply " << ss->ply << " inc  " << rootDepth << sync_endl;
+                    bestMoveChangeDepths += rootDepth;
+                }
             }
             else
                 // All other moves but the PV are set to the lowest value: this

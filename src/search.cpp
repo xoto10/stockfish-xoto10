@@ -169,9 +169,6 @@ bool is_shuffling(Move move, Stack* const ss, const Position& pos) {
 
 }  // namespace
 
-int A=520, B=480;
-TUNE(A, B);
-
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,
                        usize                          threadId,
@@ -1184,9 +1181,9 @@ moves_loop:  // When in check, search starts here
 
         // Alter reduction if winning or losing
         if (rootValue > PawnValue/2)
-            r += 500 - A;
+            r += 150;
         else if (rootValue < -PawnValue/2)
-            r += 500 - B;
+            r -= 100;
 
         // Increase reduction for ttPv nodes
         // (*Scaler) Larger values scale well.

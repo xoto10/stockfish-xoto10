@@ -169,9 +169,6 @@ bool is_shuffling(Move move, Stack* const ss, const Position& pos) {
 
 }  // namespace
 
-int A=1077, B=1114;
-TUNE(A, B);
-
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,
                        usize                          threadId,
@@ -596,7 +593,6 @@ bool Search::Worker::iterative_deepening() {
               (1.468 + mainThread->previousTimeReduction) / (2.284 * timeReduction);
 
             // Age out and update PV variability metric
-//sync_cout << "info string rd " << rootDepth << " mult " << bmcMult << sync_endl;
             totBestMoveChanges *= std::max(0.25, std::pow(0.01, 2.0 / rootDepth));
             for (auto&& th : threads)
             {
@@ -604,7 +600,7 @@ bool Search::Worker::iterative_deepening() {
                 th->worker->bestMoveChanges = 0;
             }
 
-            double bestMoveInstability = A*0.001 + B*0.002 * totBestMoveChanges / threads.size();
+            double bestMoveInstability = 1.019 + 2.294 * totBestMoveChanges / threads.size();
 
             double highBestMoveEffort = std::clamp(
               interpolate(i64(nodesEffort), i64(75800), i64(104510), 0.969, 0.714), 0.693, 0.838);

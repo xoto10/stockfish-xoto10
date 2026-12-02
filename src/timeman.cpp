@@ -48,6 +48,7 @@ void TimeManagement::advance_nodes_time(i64 nodes) {
 void TimeManagement::init(Search::LimitsType& limits,
                           Color               us,
                           int                 ply,
+                          int                 pieceCount,
                           const OptionsMap&   options,
                           double&             originalTimeAdjust) {
     TimePoint npmsec = TimePoint(options["nodestime"]);
@@ -124,13 +125,13 @@ void TimeManagement::init(Search::LimitsType& limits,
 
         // Calculate time constants based on current time left.
         double logTimeInSec = std::log10(scaledTime / 1000.0);
-        double optConstant  = std::min(0.0029869 + 0.00033554 * logTimeInSec, 0.004905);
+        double optConstant  = std::min(0.0012187 + 0.00013690 * logTimeInSec, 0.002001);
         double maxConstant  = std::max(3.3744 + 3.0608 * logTimeInSec, 3.1441);
 
-        optScale = std::min(0.012112 + std::pow(ply + 3.22713, 0.46866) * optConstant,
+//  int material = 521 * pos.count<PAWN>() + pos.non_pawn_material();
+        optScale = std::min(0.01796 + optConstant * (33.0 - pieceCount),
                             0.19404 * limits.time[us] / timeLeft)
                  * originalTimeAdjust;
-
         maxScale = std::min(6.873, maxConstant + ply / 12.352);
     }
 

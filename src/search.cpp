@@ -169,6 +169,10 @@ bool is_shuffling(Move move, Stack* const ss, const Position& pos) {
 
 }  // namespace
 
+//auto f1 = [](int m){Range(m / 2, m * 3 / 2);};
+//int A=2006, B=1970;
+//TUNE(SetRange(f1), A, B);
+
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,
                        usize                          threadId,
@@ -628,6 +632,9 @@ bool Search::Worker::iterative_deepening() {
 // int A=1971, B=1629; 0.1967  1614/1500=1.076
             double weightedChange = totBestMoveChanges + 1.076 * totbestMoveChangeDepths / std::max(selDepth, rootDepth);
             double bestMoveInstability = 1.077 + 0.1967 * weightedChange / threads.size();
+sync_cout << "info string newbmi " << bestMoveInstability << sync_endl;
+//          double bestMoveInstability = 1.077 + (2.006 * totBestMoveChanges + 0.0197 * weightedChange) / threads.size();
+//           double bestMoveInstability = 1.077 + 2.229 * totBestMoveChanges / threads.size();
 
             double highBestMoveEffort = std::clamp(
               interpolate(i64(nodesEffort), i64(75800), i64(104510), 0.969, 0.714), 0.693, 0.838);

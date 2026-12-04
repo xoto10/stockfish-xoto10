@@ -29,6 +29,10 @@
 
 namespace Stockfish {
 
+auto f1 = [](int m){return Range(m / 2, m * 3 / 2);};
+int A=17960, B=13916;
+TUNE(SetRange(f1), A, B);
+
 TimePoint TimeManagement::optimum() const { return optimumTime; }
 TimePoint TimeManagement::maximum() const { return maximumTime; }
 
@@ -129,17 +133,11 @@ void TimeManagement::init(Search::LimitsType& limits,
         double optConstant  = std::min(0.0012187 + 0.00013690 * logTimeInSec, 0.002001);
         double maxConstant  = std::max(3.3744 + 3.0608 * logTimeInSec, 3.1441);
 
-//  int material = 521 * pos.count<PAWN>() + pos.non_pawn_material();   19932 (using 208)
-        double optScaleOld = std::min(0.01796 + optConstant * (33.0 - pos.count<ALL_PIECES>()),  // 1..27 - 32..6
-                            0.19404 * limits.time[us] / timeLeft)
-                 * originalTimeAdjust;
-
-        int material = PawnValue * pos.count<PAWN>() + pos.non_pawn_material();  // 19932..1248 (18684 range x718.62)
-        optScale = std::min(0.01796 + optConstant * (20650 - material) / 718.62,  // 1..27 - 32..6
+        int material = PawnValue * pos.count<PAWN>() + pos.non_pawn_material();
+        optScale = std::min(A*0.000001 + optConstant * (20650 - material) * B*0.0000001,
                             0.19404 * limits.time[us] / timeLeft)
                  * originalTimeAdjust;
         maxScale = std::min(6.873, maxConstant + ply / 12.352);
-sync_cout << "info string scaleOld " << optScaleOld << " optScale " << optScale << sync_endl;
     }
 
     // x moves in y seconds (+ z increment)

@@ -169,6 +169,10 @@ bool is_shuffling(Move move, Stack* const ss, const Position& pos) {
 
 }  // namespace
 
+auto f1 = [](int m){return Range(m / 2, m * 3 / 2);};
+int A=739, B=873, C=1114, D=852;
+TUNE(SetRange(f1), A, B, C, D);
+
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,
                        usize                          threadId,
@@ -586,7 +590,7 @@ bool Search::Worker::iterative_deepening() {
 
             // If the bestMove is stable over several iterations, reduce time accordingly
             timeReduction = std::clamp(
-              interpolate(double(rootDepth - lastBestMoveDepth), 4.96, 18.79, 0.639, 1.712), 0.629,
+              interpolate(double(rootDepth - lastBestMoveDepth), 4.96, 18.79, A*0.001, (A+B)*0.001), 0.629,
               1.544);
 
             double reduction =
@@ -604,8 +608,9 @@ bool Search::Worker::iterative_deepening() {
             }
 
             double weightedChange = totBestMoveChanges + 1.076 * totbestMoveChangeDepths / std::max(selDepth, rootDepth);
-            double bestMoveInstability = 1.077 + 1.704 * weightedChange / threads.size();
-//sync_cout << "info string newbmi " << bestMoveInstability << sync_endl;
+//           double bestMoveInstability = 1.077 + 2.229 * totBestMoveChanges / threads.size();
+            double bestMoveInstability = 1.077 + (C*0.001 * totBestMoveChanges + D*0.001 * weightedChange)/ threads.size();
+//          double bestMoveInstability = 1.077 + 1.704 * weightedChange / threads.size();
 
             double highBestMoveEffort = std::clamp(
               interpolate(i64(nodesEffort), i64(75800), i64(104510), 0.969, 0.714), 0.693, 0.838);

@@ -200,6 +200,7 @@ constexpr Value KnightValue = 781;
 constexpr Value BishopValue = 825;
 constexpr Value RookValue   = 1276;
 constexpr Value QueenValue  = 2538;
+// 3328 2882*4 5076 = 8404 + 11528 = 19932
 
 
 // clang-format off

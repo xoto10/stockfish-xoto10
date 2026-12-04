@@ -22,6 +22,7 @@
 #include <cassert>
 #include <cmath>
 
+#include "position.h"
 #include "search.h"
 #include "types.h"
 #include "ucioption.h"
@@ -48,7 +49,7 @@ void TimeManagement::advance_nodes_time(i64 nodes) {
 void TimeManagement::init(Search::LimitsType& limits,
                           Color               us,
                           int                 ply,
-                          int                 pieceCount,
+                          const Position&     pos,
                           const OptionsMap&   options,
                           double&             originalTimeAdjust) {
     TimePoint npmsec = TimePoint(options["nodestime"]);
@@ -128,11 +129,17 @@ void TimeManagement::init(Search::LimitsType& limits,
         double optConstant  = std::min(0.0012187 + 0.00013690 * logTimeInSec, 0.002001);
         double maxConstant  = std::max(3.3744 + 3.0608 * logTimeInSec, 3.1441);
 
-//  int material = 521 * pos.count<PAWN>() + pos.non_pawn_material();
-        optScale = std::min(0.01796 + optConstant * (33.0 - pieceCount),
+//  int material = 521 * pos.count<PAWN>() + pos.non_pawn_material();   19932 (using 208)
+        double optScaleOld = std::min(0.01796 + optConstant * (33.0 - pos.count<ALL_PIECES>()),  // 1..27 - 32..6
+                            0.19404 * limits.time[us] / timeLeft)
+                 * originalTimeAdjust;
+
+        int material = PawnValue * pos.count<PAWN>() + pos.non_pawn_material();  // 19932..1248 (18684 range x718.62)
+        optScale = std::min(0.01796 + optConstant * (20650 - material) / 718.62,  // 1..27 - 32..6
                             0.19404 * limits.time[us] / timeLeft)
                  * originalTimeAdjust;
         maxScale = std::min(6.873, maxConstant + ply / 12.352);
+sync_cout << "info string scaleOld " << optScaleOld << " optScale " << optScale << sync_endl;
     }
 
     // x moves in y seconds (+ z increment)

@@ -169,9 +169,9 @@ bool is_shuffling(Move move, Stack* const ss, const Position& pos) {
 
 }  // namespace
 
-auto f1 = [](int m){return Range(m / 2, m * 3 / 2);};
-int A=739, B=873, C=1114, D=852;
-TUNE(SetRange(f1), A, B, C, D);
+//auto f1 = [](int m){return Range(m / 2, m * 3 / 2);};
+constexpr int A=773, B=767, C=1317, D=847;
+//TUNE(SetRange(f1), A, B, C, D);
 
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,

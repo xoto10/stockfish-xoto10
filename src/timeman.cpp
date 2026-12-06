@@ -29,10 +29,6 @@
 
 namespace Stockfish {
 
-auto f1 = [](int m){return Range(m / 2, m * 3 / 2);};
-int A=17960, B=13916;
-TUNE(SetRange(f1), A, B);
-
 TimePoint TimeManagement::optimum() const { return optimumTime; }
 TimePoint TimeManagement::maximum() const { return maximumTime; }
 
@@ -134,7 +130,7 @@ void TimeManagement::init(Search::LimitsType& limits,
         double maxConstant  = std::max(3.3744 + 3.0608 * logTimeInSec, 3.1441);
 
         int material = PawnValue * pos.count<PAWN>() + pos.non_pawn_material();
-        optScale = std::min(A*0.000001 + optConstant * (20650 - material) * B*0.0000001,
+        optScale = std::min(0.019328 + optConstant * (20650 - material) * 0.0014736,
                             0.19404 * limits.time[us] / timeLeft)
                  * originalTimeAdjust;
         maxScale = std::min(6.873, maxConstant + ply / 12.352);

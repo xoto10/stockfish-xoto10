@@ -169,9 +169,10 @@ bool is_shuffling(Move move, Stack* const ss, const Position& pos) {
 
 }  // namespace
 
-//auto f1 = [](int m){return Range(m / 2, m * 3 / 2);};
-constexpr int A=773, B=767, C=1317, D=847;
-//TUNE(SetRange(f1), A, B, C, D);
+auto f1 = [](int m){return Range(m / 2, m * 3 / 2);};
+int A=773, B=767, C=1317, D=847, E=629, F=1544;
+TUNE(A, B, D, E, F);
+TUNE(SetRange(f1), C);
 
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,
@@ -612,8 +613,8 @@ bool Search::Worker::iterative_deepening() {
 
             // If the bestMove is stable over several iterations, reduce time accordingly
             timeReduction = std::clamp(
-              interpolate(double(rootDepth - lastBestMoveDepth), 4.96, 18.79, A*0.001, (A+B)*0.001), 0.629,
-              1.544);
+              interpolate(double(rootDepth - lastBestMoveDepth), 4.96, 18.79, A*0.001, (A+B)*0.001),
+              E*0.001, F*0.001);
 
             double reduction =
               (1.468 + mainThread->previousTimeReduction) / (2.284 * timeReduction);

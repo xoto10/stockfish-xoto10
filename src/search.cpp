@@ -170,9 +170,9 @@ bool is_shuffling(Move move, Stack* const ss, const Position& pos) {
 }  // namespace
 
 auto f1 = [](int m){return Range(m / 2, m * 3 / 2);};
-int A=773, B=767, C=1317, D=847, E=629, F=1544;
-TUNE(A, B, D, E, F);
-TUNE(SetRange(f1), C);
+int A=773, B=767, C=1114, D=3100, E=720, F=1455;
+TUNE(C, D);
+TUNE(SetRange(f1), A, B, E, F);
 
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,
@@ -630,10 +630,10 @@ bool Search::Worker::iterative_deepening() {
                 th->worker->bestMoveChangeDepths = 0;
             }
 
-            double weightedChange = totBestMoveChanges + 1.076 * totbestMoveChangeDepths / std::max(selDepth, rootDepth);
-//           double bestMoveInstability = 1.077 + 2.229 * totBestMoveChanges / threads.size();
-            double bestMoveInstability = 1.077 + (C*0.001 * totBestMoveChanges + D*0.001 * weightedChange)/ threads.size();
-//          double bestMoveInstability = 1.077 + 1.704 * weightedChange / threads.size();
+//          double bestMoveInstability = 1.077 + 2.229 * totBestMoveChanges / threads.size();
+            double weightedChange      = C*0.001 * totBestMoveChanges
+                                         + D*0.001 * totbestMoveChangeDepths / std::max(selDepth, rootDepth);
+            double bestMoveInstability = 1.077 + weightedChange / threads.size();
 
             double highBestMoveEffort = std::clamp(
               interpolate(i64(nodesEffort), i64(75800), i64(104510), 0.969, 0.714), 0.693, 0.838);

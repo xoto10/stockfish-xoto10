@@ -130,7 +130,7 @@ void TimeManagement::init(Search::LimitsType& limits,
         double maxConstant  = std::max(3.3744 + 3.0608 * logTimeInSec, 3.1441);
 
         int material = PawnValue * pos.count<PAWN>() + pos.non_pawn_material();
-        optScale = std::min(0.019328 + optConstant * (20650 - material) * 0.0014736,
+        optScale = std::min(0.020254 + optConstant * (20650 - material) * 0.0016309,
                             0.19404 * limits.time[us] / timeLeft)
                  * originalTimeAdjust;
         maxScale = std::min(6.873, maxConstant + ply / 12.352);

@@ -304,7 +304,6 @@ class SearchManager {
     std::atomic_bool          ponder;
 
     std::array<Value, 4> iterValue;
-    double               previousTimeReduction;
     Value                bestPreviousScore;
     Value                bestPreviousAverageScore;
     bool                 stopOnPonderhit;
@@ -381,6 +380,7 @@ class Worker {
 
     Position  rootPos;
     RootMoves rootMoves;
+    Value     rootValue;
     Depth     rootDepth;
     bool      seekMate = false;
 

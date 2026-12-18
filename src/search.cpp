@@ -170,8 +170,8 @@ bool is_shuffling(Move move, Stack* const ss, const Position& pos) {
 }  // namespace
 
 // time model weights
-int WTS[8] = {10350, 11000, 9800, 9400, 10420, 10210, 9894, 9800};
-TUNE(WTS);
+constexpr int WTS[8] = {15089, 14365, 5741, 10472, 10974, 12421, 5364, 7733};
+// TUNE(WTS);
 
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,

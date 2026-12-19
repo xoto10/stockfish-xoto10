@@ -298,11 +298,10 @@ void promote_best_tb_move(RootMoves& rootMoves, const usize pvIdx, const bool st
 }  // namespace
 
 // time model weights
-//auto f3 = [](int m){return Range(m - 1000, m + 1000);};
-//constexpr int BASE=619;
-//constexpr int WTS[8] = {10503, 10562, 9670, 9592, 10502, 10375, 9837, 9682};
+constexpr int BASE=619;
+constexpr int WTS[8] = {10503, 11125, 9670, 9184, 10502, 10375, 9837, 9682};
 //TUNE(BASE);
-//TUNE(SetRange(f3), WTS);
+//TUNE(WTS);
 
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,
@@ -628,16 +627,16 @@ bool Search::Worker::iterative_deepening() {
               (double(mainThread->iterValue[iterIdx]) - rootMoves[0].score) / PawnValue, 0.0, 0.45); // tune
 
             double instability      = totBestMoveChanges / threads.size();
-            double unstableFraction = 2 * instability / rootDepth;
+            double unstableFraction = instability / rootDepth;
 
             double stability        = rootDepth - lastBestMoveDepth - 8;
-            double stableFraction   = std::clamp(stability / int(5 * rootDepth), -0.2, 0.2); // tune
+            double stableFraction   = std::clamp(stability / int(10 * rootDepth), -0.1, 0.1); // tune
 
             double nodesEffort      = std::clamp(double(rootMoves[0].effort) / std::max(u64(1), totalEffort),
                                                  0.90549, 1.06874) - 0.90549; // tune
             char ins[60];
             sprintf(ins, "%5.3f,%5.3f,%5.3f,%5.3f,%5.3f,%5.3f,%5.3f,%5.3f",
-               instability / 10.0, unstableFraction, std::clamp(stability,0.0,20.0), stableFraction, averageScoreFall,
+               instability, unstableFraction, std::clamp(stability/100.0,-0.2,0.2), stableFraction, averageScoreFall,
                iterScoreFall, nodesEffort, std::clamp(double(rootValue) / (100 * PawnValue), -0.02, 0.02));
 
             double modelInputs[8] = {instability,
@@ -648,19 +647,20 @@ bool Search::Worker::iterative_deepening() {
                                      iterScoreFall,
                                      nodesEffort,
                                      std::clamp(double(rootValue) / (100 * PawnValue), -0.02, 0.02)};
-            constexpr int WTS[8] = {1503, 1562, 670, 592, 1502, 1375, 837, 682};
 
             char adjs[60] = "";
             char adj[15];
             double modelResidual = 0.0;
             for (int i = 0; i < 8; ++i) {
-                modelResidual += modelInputs[i] * (WTS[i] - 1000) / 100.0;
-                sprintf(adj, "%5.3f,", modelInputs[i] * (WTS[i] - 1000) / 100.0);
+                modelResidual += modelInputs[i] * (WTS[i] - 10000) / 100.0;
+                sprintf(adj, "%5.3f,", modelInputs[i] * (WTS[i] - 10000) / 100.0);
                 strcat(adjs, adj);
             }
 
-            double timeMultiplier = std::max(0.25, 0.619 * (1.0 + modelResidual));
-            double targetTime     = mainThread->tm.optimum() * timeMultiplier;
+            double timeMultiplier = std::clamp(BASE*0.001 * (1.0 + modelResidual), // 0.576 * 1.077 * 0.838 = 0.520
+              0.25, double(mainThread->tm.maximum()) / mainThread->tm.optimum());
+
+            double targetTime = mainThread->tm.optimum() * timeMultiplier;
             sprintf(adj, " = %5.3f", timeMultiplier);
             strcat(adjs, adj);
 

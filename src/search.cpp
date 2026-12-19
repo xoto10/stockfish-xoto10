@@ -297,6 +297,13 @@ void promote_best_tb_move(RootMoves& rootMoves, const usize pvIdx, const bool st
 
 }  // namespace
 
+// time model weights
+auto f3 = [](int m){return Range(m - 1000, m + 1000);};
+int BASE=590;
+int WTS[8] = {10350, 11000, 9800, 9400, 10420, 10210, 9894, 9800};
+TUNE(BASE);
+TUNE(SetRange(f3), WTS);
+
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,
                        usize                          threadId,
@@ -416,8 +423,10 @@ bool Search::Worker::iterative_deepening() {
     Depth       lastBestMoveDepth = 0;
     Value       lastBestMoveScore = -VALUE_INFINITE;
 
-    double timeReduction = 1, totBestMoveChanges = 0;
-    int    iterIdx = 0;
+    double totBestMoveChanges = 0;
+    int    iterIdx     = 0;
+
+    rootValue = VALUE_ZERO;
 
     // Allocate stack with extra size to allow access from (ss - 7) to (ss + 2):
     // (ss - 7) is needed for update_continuation_histories(ss - 1) which accesses (ss - 6),
@@ -603,22 +612,6 @@ bool Search::Worker::iterative_deepening() {
         // Do we have time for the next iteration? Can we stop searching now?
         if (limits.use_time_management() && !threads.stop && !mainThread->stopOnPonderhit)
         {
-            u64 nodesEffort = rootMoves[0].effort * 100000 / std::max(u64(1), totalEffort);
-
-            double fallingEval =
-              (11.48 + 2.30 * (mainThread->bestPreviousAverageScore - rootMoves[0].score)
-               + 1.1 * (mainThread->iterValue[iterIdx] - rootMoves[0].score))
-              / 100.0;
-            fallingEval = std::clamp(fallingEval, 0.576, 1.728);
-
-            // If the bestMove is stable over several iterations, reduce time accordingly
-            timeReduction = std::clamp(
-              interpolate(double(rootDepth - lastBestMoveDepth), 4.96, 18.79, 0.639, 1.712), 0.629,
-              1.544);
-
-            double reduction =
-              (1.468 + mainThread->previousTimeReduction) / (2.284 * timeReduction);
-
             // Age out and update PV variability metric
             totBestMoveChanges /= 2;
             for (auto&& th : threads)
@@ -627,13 +620,39 @@ bool Search::Worker::iterative_deepening() {
                 th->worker->bestMoveChanges = 0;
             }
 
-            double bestMoveInstability = 1.077 + 2.229 * totBestMoveChanges / threads.size();
+            double averageScoreFall =
+              std::clamp((double(mainThread->bestPreviousAverageScore) - double(rootMoves[0].score)) / PawnValue,
+                         0.0, 0.45); // tune
 
-            double highBestMoveEffort = std::clamp(
-              interpolate(i64(nodesEffort), i64(75800), i64(104510), 0.969, 0.714), 0.693, 0.838);
+            double iterScoreFall = std::clamp(
+              (double(mainThread->iterValue[iterIdx]) - rootMoves[0].score) / PawnValue, 0.0, 0.45); // tune
 
-            double totalTime = mainThread->tm.optimum() * fallingEval * reduction
-                             * bestMoveInstability * highBestMoveEffort;
+            double instability      = totBestMoveChanges / threads.size();
+            double unstableFraction = instability / rootDepth;
+
+            double stability        = rootDepth - lastBestMoveDepth - 8;
+            double stableFraction   = std::clamp(stability / int(10 * rootDepth), -0.1, 0.1); // tune
+
+            double nodesEffort      = std::clamp(double(rootMoves[0].effort) / std::max(u64(1), totalEffort),
+                                                 0.90549, 1.06874) - 0.90549; // tune
+
+            double modelInputs[8] = {instability,
+                                     unstableFraction,
+                                     std::clamp(stability / 100.0, -0.2, 0.2),
+                                     stableFraction,
+                                     averageScoreFall,
+                                     iterScoreFall,
+                                     nodesEffort,
+                                     std::clamp(double(rootValue) / (100 * PawnValue), -0.02, 0.02)};
+            double modelResidual = 0.0;
+            for (int i = 0; i < 8; ++i) {
+                modelResidual += modelInputs[i] * (WTS[i] - 10000) / 100.0;
+            }
+
+            double timeMultiplier = std::clamp(BASE*0.001 * (1.0 + modelResidual), // 0.576 * 1.077 * 0.838 = 0.520
+              0.25, double(mainThread->tm.maximum()) / mainThread->tm.optimum());
+
+            double totalTime = mainThread->tm.optimum() * timeMultiplier;
 
             if (rootMoves.size() == 1)
                 // Cap used time to 0.5s for a better viewer experience
@@ -668,8 +687,6 @@ bool Search::Worker::iterative_deepening() {
 
     if (!mainThread)
         return false;
-
-    mainThread->previousTimeReduction = timeReduction;
 
     // If the skill level is enabled, swap the best PV line with the sub-optimal one
     if (skill.enabled())
@@ -722,6 +739,7 @@ void Search::Worker::search_aspiration_window(Stack* ss, usize multiPV, int sear
         const Depth adjustedDepth =
           std::max(1, rootDepth - failedHighCnt - 3 * (searchAgainCounter + 1) / 4);
         const Value bestValue = search<Root>(rootPos, ss, alpha, beta, adjustedDepth, false);
+        rootValue = bestValue;
 
         // Bring the best move to the front. It is critical that sorting
         // is done with a stable algorithm because all the values but the

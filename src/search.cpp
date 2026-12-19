@@ -298,11 +298,11 @@ void promote_best_tb_move(RootMoves& rootMoves, const usize pvIdx, const bool st
 }  // namespace
 
 // time model weights
-auto f3 = [](int m){return Range(m - 1000, m + 1000);};
-int BASE=590;
-int WTS[8] = {10350, 11000, 9800, 9400, 10420, 10210, 9894, 9800};
-TUNE(BASE);
-TUNE(SetRange(f3), WTS);
+//auto f3 = [](int m){return Range(m - 1000, m + 1000);};
+constexpr int BASE=619;
+constexpr int WTS[8] = {10503, 11125, 9670, 9184, 10502, 10375, 9837, 9682};
+//TUNE(BASE);
+//TUNE(SetRange(f3), WTS);
 
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,

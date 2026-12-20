@@ -638,14 +638,14 @@ bool Search::Worker::iterative_deepening() {
                                      iterScoreFall,
                                      nodesEffort,
                                      std::clamp(double(rootValue) / (100 * PawnValue), -0.02, 0.02)}; // tune later
-            constexpr int WTS[8] = {1515, 1563, 525, 586, 1521, 1487, 815, 713};
+            constexpr int WTS[8] = {1350, 1500, 800, 700, 1420, 1210, 894, 675};
 
             double modelResidual = 0.0;
             for (int i = 0; i < 8; ++i) {
                 modelResidual += modelInputs[i] * (WTS[i] - 1000) / 100.0;
             }
 
-            double timeMultiplier = std::max(0.25, 0.610 * (1.0 + modelResidual));
+            double timeMultiplier = std::max(0.25, 0.590 * (1.0 + modelResidual));
             double targetTime     = mainThread->tm.optimum() * timeMultiplier;
 
             if (rootMoves.size() == 1)

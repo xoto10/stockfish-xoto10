@@ -297,11 +297,11 @@ void promote_best_tb_move(RootMoves& rootMoves, const usize pvIdx, const bool st
 
 }  // namespace
 
-//auto f3 = [](int m){return Range(m - 100, m + 100);};
-constexpr int BASE=590;
-constexpr int WTS[8] = {1315, 1450, 820, 730, 1378, 1189, 905, 707};
-//TUNE(BASE);
-//TUNE(SetRange(f3), WTS);
+auto f3 = [](int m){return Range(m - 200, m + 200);};
+int BASE=590;
+int WTS[8] = {350, 500, -200, -300, 420, 210, -106, -325};
+TUNE(BASE);
+TUNE(SetRange(f3), WTS);
 
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,
@@ -647,10 +647,10 @@ bool Search::Worker::iterative_deepening() {
 
             double modelResidual = 0.0;
             for (int i = 0; i < 8; ++i) {
-                modelResidual += modelInputs[i] * (WTS[i] - 1000) / 100.0;
+                modelResidual += modelInputs[i] * WTS[i] / 100.0;
 //if ((totalEffort & 15) == 0) {
 //  dbg_extremes_of(modelInputs[i]*1000, i);
-//  sync_cout << "info string wt " << i << " " << ((WTS[i] - 1000) / 100.0) << " in " << modelInputs[i] << sync_endl;
+//  sync_cout << "info string wt " << i << " " << ((WTS[i]) / 100.0) << " in " << modelInputs[i] << sync_endl;
 //}
             }
 

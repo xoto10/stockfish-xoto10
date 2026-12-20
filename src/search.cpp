@@ -297,11 +297,11 @@ void promote_best_tb_move(RootMoves& rootMoves, const usize pvIdx, const bool st
 
 }  // namespace
 
-auto f3 = [](int m){return Range(m - 100, m + 100);};
-int BASE=590;
-int WTS[8] = {1350, 1500, 800, 700, 1420, 1210, 894, 675};
-TUNE(BASE);
-TUNE(SetRange(f3), WTS);
+//auto f3 = [](int m){return Range(m - 100, m + 100);};
+constexpr int BASE=590;
+constexpr int WTS[8] = {1315, 1450, 820, 730, 1378, 1189, 905, 707};
+//TUNE(BASE);
+//TUNE(SetRange(f3), WTS);
 
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,

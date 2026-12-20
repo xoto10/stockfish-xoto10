@@ -297,6 +297,12 @@ void promote_best_tb_move(RootMoves& rootMoves, const usize pvIdx, const bool st
 
 }  // namespace
 
+auto f3 = [](int m){return Range(m - 100, m + 100);};
+int BASE=590;
+int WTS[8] = {1350, 1500, 800, 700, 1420, 1210, 894, 675};
+TUNE(BASE);
+TUNE(SetRange(f3), WTS);
+
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,
                        usize                          threadId,
@@ -638,14 +644,17 @@ bool Search::Worker::iterative_deepening() {
                                      iterScoreFall,
                                      nodesEffort,
                                      std::clamp(double(rootValue) / (100 * PawnValue), -0.02, 0.02)}; // tune later
-            constexpr int WTS[8] = {1350, 1500, 800, 700, 1420, 1210, 894, 675};
 
             double modelResidual = 0.0;
             for (int i = 0; i < 8; ++i) {
                 modelResidual += modelInputs[i] * (WTS[i] - 1000) / 100.0;
+//if ((totalEffort & 15) == 0) {
+//  dbg_extremes_of(modelInputs[i]*1000, i);
+//  sync_cout << "info string wt " << i << " " << ((WTS[i] - 1000) / 100.0) << " in " << modelInputs[i] << sync_endl;
+//}
             }
 
-            double timeMultiplier = std::max(0.25, 0.590 * (1.0 + modelResidual));
+            double timeMultiplier = std::max(0.25, BASE*0.001 * (1.0 + modelResidual));
             double targetTime     = mainThread->tm.optimum() * timeMultiplier;
 
             if (rootMoves.size() == 1)

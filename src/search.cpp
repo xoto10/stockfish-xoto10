@@ -297,11 +297,16 @@ void promote_best_tb_move(RootMoves& rootMoves, const usize pvIdx, const bool st
 
 }  // namespace
 
-auto f3 = [](int m){return Range(m - 2000, m + 2000);};
-int BASE=667;
-int A=-2000, B=2000, C=-2000, D=2000, E=0, F=4500, G=0, H=4500, I=9055, J=1632, K=-200, L=200;
+int BASE=662;
 TUNE(BASE);
-TUNE(SetRange(f3), A, B, C, D, E, F, G, H, I, J, K, L);
+
+auto f3 = [](int m){return Range(m - 200, m + 200);};
+int WTS[8] = {378, 403, -209, -410, 428, 234, -132, -324};
+TUNE(SetRange(f3), WTS);
+
+auto f4 = [](int m){return Range(m - 2000, m + 2000);};
+int A=-1979, B=1968, C=-2021, D=2042, E=13, F=4529, G=-5, H=4489, I=9039, J=1545, K=-226, L=281;
+TUNE(SetRange(f4), A, B, C, D, E, F, G, H, I, J, K, L);
 
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,
@@ -644,7 +649,7 @@ bool Search::Worker::iterative_deepening() {
                                      nodesEffort,
                                      std::clamp(double(rootValue) / (100 * PawnValue), K*0.0001, L*0.0001)};
 
-            constexpr int WTS[8] = {367, 499, -214, -304, 439, 235, -121, -323};
+//            constexpr int WTS[8] = {367, 499, -214, -304, 439, 235, -121, -323};
 
             double modelResidual = 0.0;
             for (int i = 0; i < 8; ++i) {

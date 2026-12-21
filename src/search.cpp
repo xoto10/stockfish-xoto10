@@ -297,7 +297,6 @@ void promote_best_tb_move(RootMoves& rootMoves, const usize pvIdx, const bool st
 
 }  // namespace
 
-
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,
                        usize                          threadId,
@@ -614,18 +613,18 @@ bool Search::Worker::iterative_deepening() {
                 th->worker->bestMoveChanges = 0;
             }
 
+            double instability      = totBestMoveChanges / threads.size();
+            double unstableFraction = 2 * instability / rootDepth;
+
+            double stability        = rootDepth - lastBestMoveDepth - 8;
+            double stableFraction   = std::clamp(stability / int(5 * rootDepth), -0.2, 0.2); // tune later
+
             double averageScoreFall =
               std::clamp((double(mainThread->bestPreviousAverageScore) - double(rootMoves[0].score)) / PawnValue,
                          0.0, 0.45); // tune later
 
             double iterScoreFall = std::clamp(
               (double(mainThread->iterValue[iterIdx]) - rootMoves[0].score) / PawnValue, 0.0, 0.45); // tune later
-
-            double instability      = totBestMoveChanges / threads.size();
-            double unstableFraction = 2 * instability / rootDepth;
-
-            double stability        = rootDepth - lastBestMoveDepth - 8;
-            double stableFraction   = std::clamp(stability / int(5 * rootDepth), -0.2, 0.2); // tune later
 
             double nodesEffort      = std::clamp(double(rootMoves[0].effort)
                                                  / std::max(u64(1), totalEffort) - 0.90549,
@@ -640,14 +639,14 @@ bool Search::Worker::iterative_deepening() {
                                      nodesEffort,
                                      std::clamp(double(rootValue) / (100 * PawnValue), -0.02, 0.02)}; // tune later
 
-            constexpr int WTS[8] = {358, 501, -205, -298, 438, 228, -115, -318};
+            constexpr int WTS[8] = {357, 501, -209, -294, 435, 228, -117, -323};
 
             double modelResidual = 0.0;
             for (int i = 0; i < 8; ++i) {
                 modelResidual += modelInputs[i] * WTS[i] / 100.0;
             }
 
-            double timeMultiplier = std::max(0.25, 0.656 * (1.0 + modelResidual));
+            double timeMultiplier = std::max(0.25, 0.667 * (1.0 + modelResidual));
             double targetTime     = mainThread->tm.optimum() * timeMultiplier;
 
             if (rootMoves.size() == 1)
@@ -2202,9 +2201,8 @@ void SearchManager::check_time(Search::Worker& worker) {
 }
 
 void SearchManager::clear() {
-    // These two affect the time taken on the first move of a game:
+    // This affects the time taken on the first move of a game:
     bestPreviousAverageScore = VALUE_INFINITE;
-    previousTimeReduction    = 0.85;
 
     bestPreviousScore  = VALUE_INFINITE;
     originalTimeAdjust = -1;

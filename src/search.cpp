@@ -297,16 +297,16 @@ void promote_best_tb_move(RootMoves& rootMoves, const usize pvIdx, const bool st
 
 }  // namespace
 
-int BASE=662;
-TUNE(BASE);
+constexpr int BASE=630;
+//TUNE(BASE);
 
-auto f3 = [](int m){return Range(m - 200, m + 200);};
-int WTS[8] = {378, 403, -209, -410, 428, 234, -132, -324};
-TUNE(SetRange(f3), WTS);
+//auto f3 = [](int m){return Range(m - 200, m + 200);};
+constexpr int WTS[8] = {435, 427, -217, -378, 435, 251, -122, -347};
+//TUNE(SetRange(f3), WTS);
 
-auto f4 = [](int m){return Range(m - 2000, m + 2000);};
-int A=-1979, B=1968, C=-2021, D=2042, E=13, F=4529, G=-5, H=4489, I=9039, J=1545, K=-226, L=281;
-TUNE(SetRange(f4), A, B, C, D, E, F, G, H, I, J, K, L);
+//auto f4 = [](int m){return Range(m - 2000, m + 2000);};
+constexpr int A=-1894, B=2101, C=-1983, D=2105, E=-383, F=4493, G=-118, H=4145, I=8740, J=1439, K=-276, L=384;
+//TUNE(SetRange(f4), A, B, C, D, E, F, G, H, I, J, K, L);
 
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,
@@ -624,26 +624,26 @@ bool Search::Worker::iterative_deepening() {
                 th->worker->bestMoveChanges = 0;
             }
 
-            double instability      = totBestMoveChanges / threads.size();
-            double unstableFraction = 2 * instability / rootDepth;
+            double instability         = totBestMoveChanges / threads.size();
+            double instabilityFraction = 2 * instability / rootDepth;
 
-            double stability        = std::clamp((rootDepth - lastBestMoveDepth - 8) / 100.0, A*0.0001, B*0.0001);
-            double stableFraction   = std::clamp(stability / int(5 * rootDepth), C*0.0001, D*0.0001);
+            double stability           = std::clamp((rootDepth - lastBestMoveDepth - 8) / 100.0, A*0.0001, B*0.0001);
+            double stabilityFraction   = std::clamp(stability / int(5 * rootDepth), C*0.0001, D*0.0001);
 
-            double averageScoreFall =
-              std::clamp((double(mainThread->bestPreviousAverageScore) - double(rootMoves[0].score)) / PawnValue,
-                         E*0.0001, F*0.0001);
-            double iterScoreFall = std::clamp(
+            double averageScoreFall    = std::clamp(
+              (double(mainThread->bestPreviousAverageScore) - double(rootMoves[0].score)) / PawnValue,
+              E*0.0001, F*0.0001);
+            double iterScoreFall       = std::clamp(
               (double(mainThread->iterValue[iterIdx]) - rootMoves[0].score) / PawnValue, G*0.0001, H*0.0001);
 
-            double nodesEffort      = std::clamp(double(rootMoves[0].effort)
-                                                 / std::max(u64(1), totalEffort) - I*0.0001,
-                                                 0.0, J*0.0001);
+            double nodesEffort         = std::clamp(double(rootMoves[0].effort)
+                                                    / std::max(u64(1), totalEffort) - I*0.0001,
+                                                    0.0, J*0.0001);
 
             double modelInputs[8] = {instability,
-                                     unstableFraction,
+                                     instabilityFraction,
                                      stability,
-                                     stableFraction,
+                                     stabilityFraction,
                                      averageScoreFall,
                                      iterScoreFall,
                                      nodesEffort,

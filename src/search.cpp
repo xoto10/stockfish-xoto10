@@ -430,8 +430,6 @@ bool Search::Worker::iterative_deepening() {
     double totBestMoveChanges = 0;
     int    iterIdx     = 0;
 
-    rootValue = VALUE_ZERO;
-
     // Allocate stack with extra size to allow access from (ss - 7) to (ss + 2):
     // (ss - 7) is needed for update_continuation_histories(ss - 1) which accesses (ss - 6),
     // (ss + 2) is needed for initialization of cutOffCnt.
@@ -639,21 +637,22 @@ bool Search::Worker::iterative_deepening() {
                                      averageScoreFall,
                                      iterScoreFall,
                                      nodesEffort,
-                                     std::clamp(double(rootValue) / (100 * PawnValue), K*0.0001, L*0.0001)};
+                                     std::clamp(double(rootMoves[0].score) / (100 * PawnValue),
+                                                K*0.0001, L*0.0001)};
 
 //            constexpr int WTS[8] = {367, 499, -214, -304, 439, 235, -121, -323};
-if (rootDepth > 10) {
-  double bestMoveInstability = 1.077 + 2.229 * totBestMoveChanges / threads.size();
-  dbg_mean_of(10000*bestMoveInstability, 8);
-}
+//if (rootDepth > 10) {
+//  double bestMoveInstability = 1.077 + 2.229 * totBestMoveChanges / threads.size();
+//  dbg_mean_of(10000*bestMoveInstability, 8);
+//}
 
             double modelResidual = 0.0;
             for (int i = 0; i < 8; ++i) {
                 modelResidual += modelInputs[i] * WTS[i] / 100.0;
-if (rootDepth > 10) {
-  dbg_mean_of( std::abs(100.0 * modelInputs[i] * WTS[i]), i);
-  dbg_extremes_of( (100.0 * modelInputs[i] * WTS[i]), i);
-}
+//if (rootDepth > 10) {
+//  dbg_mean_of( std::abs(100.0 * modelInputs[i] * WTS[i]), i);
+//  dbg_extremes_of( (100.0 * modelInputs[i] * WTS[i]), i);
+//}
             }
 
             double timeMultiplier = std::max(0.25, BASE*0.001 * (1.0 + modelResidual));
@@ -744,7 +743,6 @@ void Search::Worker::search_aspiration_window(Stack* ss, usize multiPV, int sear
         const Depth adjustedDepth =
           std::max(1, rootDepth - failedHighCnt - 3 * (searchAgainCounter + 1) / 4);
         const Value bestValue = search<Root>(rootPos, ss, alpha, beta, adjustedDepth, false);
-        rootValue = bestValue;
 
         // Bring the best move to the front. It is critical that sorting
         // is done with a stable algorithm because all the values but the
@@ -2202,7 +2200,7 @@ void SearchManager::check_time(Search::Worker& worker) {
     TimePoint elapsed = tm.elapsed([&worker]() { return worker.threads.nodes_searched(); });
     TimePoint tick    = worker.limits.startTime + elapsed;
 
-    if (tick - lastInfoTime >= 40)
+    if (tick - lastInfoTime >= 1000)
     {
         lastInfoTime = tick;
         dbg_print();

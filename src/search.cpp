@@ -619,8 +619,8 @@ bool Search::Worker::iterative_deepening() {
             double instability         = totBestMoveChanges / threads.size();
             double instabilityFraction = 2 * instability / rootDepth;
 
-            double stability           = std::min(B*0.0001, (rootDepth - lastBestMoveDepth - 8) / 100.0);
-            double stabilityFraction   = double(rootDepth - lastBestMoveDepth) / (15.0 * rootDepth);
+            double stability           = std::min(B*0.0001, (rootDepth - lastBestMoveDepth - 8) / 29.0);
+            double stabilityFraction   = double(rootDepth - lastBestMoveDepth) / (5.0 * rootDepth);
 
             double averageScoreFall    = std::clamp(
               (double(mainThread->bestPreviousAverageScore) - double(rootMoves[0].score)) / PawnValue,

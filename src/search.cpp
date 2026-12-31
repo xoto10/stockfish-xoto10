@@ -297,16 +297,16 @@ void promote_best_tb_move(RootMoves& rootMoves, const usize pvIdx, const bool st
 
 }  // namespace
 
-constexpr int BASE=630;
-//TUNE(BASE);
+int BASE=630;
+TUNE(BASE);
 
-//auto f3 = [](int m){return Range(m - 200, m + 200);};
-constexpr int WTS[8] = {478, 469, -348, -454, 435, 502, -488, -347};
-//TUNE(SetRange(f3), WTS);
+auto f3 = [](int m){return Range(m - 200, m + 200);};
+int WTS[8] = {478, 469, -480, -454, 435, 502, -488, -347};
+TUNE(SetRange(f3), WTS);
 
-//auto f4 = [](int m){return Range(m - 2000, m + 2000);};
-constexpr int B=1050, E=-383, F=4493, G=-118, H=4145, I=8740, J=1439, K=-276, L=384;
-////TUNE(SetRange(f4), B, E, F, G, H, I, J, K, L);
+auto f4 = [](int m){return Range(m - 2000, m + 2000);};
+int B=3450, E=-383, F=4493, G=-59, H=2072, I=8740, J=1439, K=-276, L=384;
+TUNE(SetRange(f4), B, E, F, G, H, I, J, K, L);
 
 Search::Worker::Worker(SharedState&                   sharedState,
                        std::unique_ptr<SearchManager> sm,
@@ -617,14 +617,14 @@ bool Search::Worker::iterative_deepening() {
             double instability         = totBestMoveChanges / threads.size();
             double instabilityFraction = 2 * instability / rootDepth;
 
-            double stability           = std::min(B*0.0001, (rootDepth - lastBestMoveDepth - 8) / 29.0);
+            double stability           = std::min(B*0.0001, (rootDepth - lastBestMoveDepth - 8) / 100.0);
             double stabilityFraction   = double(rootDepth - lastBestMoveDepth) / (5.0 * rootDepth);
 
             double averageScoreFall    = std::clamp(
               (double(mainThread->bestPreviousAverageScore) - double(rootMoves[0].score)) / PawnValue,
               E*0.0001, F*0.0001);
             double iterScoreFall       = std::clamp(
-              (double(mainThread->iterValue[iterIdx]) - rootMoves[0].score) / PawnValue, G*0.0001, H*0.0001) * 0.5;
+              (double(mainThread->iterValue[iterIdx]) - rootMoves[0].score) / (2 * PawnValue), G*0.0001, H*0.0001);
 
             double nodesEffort         = std::clamp(double(rootMoves[0].effort)
                                                     / std::max(u64(1), totalEffort) - I*0.0001,
@@ -640,19 +640,9 @@ bool Search::Worker::iterative_deepening() {
                                      std::clamp(double(rootMoves[0].score) / (100 * PawnValue),
                                                 K*0.0001, L*0.0001)};
 
-//            constexpr int WTS[8] = {367, 499, -214, -304, 439, 235, -121, -323};
-//if (rootDepth > 10) {
-//  double bestMoveInstability = 1.077 + 2.229 * totBestMoveChanges / threads.size();
-//  dbg_mean_of(10000*bestMoveInstability, 8);
-//}
-
             double modelResidual = 0.0;
             for (int i = 0; i < 8; ++i) {
                 modelResidual += modelInputs[i] * WTS[i] / 100.0;
-//if (rootDepth > 10) {
-//  dbg_mean_of( std::abs(100.0 * modelInputs[i] * WTS[i]), i);
-//  dbg_extremes_of( (100.0 * modelInputs[i] * WTS[i]), i);
-//}
             }
 
             double timeMultiplier = std::max(0.25, BASE*0.001 * (1.0 + modelResidual));

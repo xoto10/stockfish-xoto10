@@ -416,7 +416,7 @@ bool Search::Worker::iterative_deepening() {
     Depth       lastBestMoveDepth = 0;
     Value       lastBestMoveScore = -VALUE_INFINITE;
 
-    double timeReduction = 1, totBestMoveChanges = 0;
+    double timeMultiplier = 1.1, timeReduction = 1, totBestMoveChanges = 0;
     int    iterIdx = 0;
 
     // Allocate stack with extra size to allow access from (ss - 7) to (ss + 2):
@@ -624,9 +624,10 @@ bool Search::Worker::iterative_deepening() {
             double highBestMoveEffort = std::clamp(
               interpolate(i64(nodesEffort), i64(75800), i64(104510), 0.969, 0.714), 0.693, 0.838);
 
-            double totalTime = mainThread->tm.optimum() * fallingEval * reduction
-                             * bestMoveInstability * highBestMoveEffort;
-
+            double moreAgain = 1.0 + (mainThread->previousTimeMultiplier > 0.5
+                                      ? (mainThread->previousTimeMultiplier - 0.5) / 2.5 : 0.0);
+            timeMultiplier = fallingEval * reduction * bestMoveInstability * highBestMoveEffort * moreAgain;
+            double totalTime = mainThread->tm.optimum() * timeMultiplier;
             if (rootMoves.size() == 1)
                 // Cap used time to 0.5s for a better viewer experience
                 totalTime = std::min(500.0 * std::max(limits.npmsec, TimePoint(1)), totalTime);
@@ -661,7 +662,8 @@ bool Search::Worker::iterative_deepening() {
     if (!mainThread)
         return false;
 
-    mainThread->previousTimeReduction = timeReduction;
+    mainThread->previousTimeReduction  = timeReduction;
+    mainThread->previousTimeMultiplier = timeMultiplier;
 
     // If the skill level is enabled, swap the best PV line with the sub-optimal one
     if (skill.enabled())
@@ -2209,6 +2211,7 @@ void SearchManager::clear() {
     // These two affect the time taken on the first move of a game:
     bestPreviousAverageScore = VALUE_INFINITE;
     previousTimeReduction    = 0.85;
+    previousTimeMultiplier   = 1.10;
 
     iterValue.fill(VALUE_ZERO);
     originalTimeAdjust = -1;

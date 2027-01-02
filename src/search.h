@@ -281,7 +281,7 @@ class SearchManager {
     std::atomic_bool          ponder = false;
 
     std::array<Value, 4> iterValue;
-    double               previousTimeReduction;
+    double               previousTimeReduction, previousTimeMultiplier;
     Value                bestPreviousAverageScore;
     bool                 stopOnPonderhit;
 
